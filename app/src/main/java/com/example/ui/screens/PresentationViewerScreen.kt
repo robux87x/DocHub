@@ -35,6 +35,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SpeakerNotes
 import androidx.compose.material.icons.outlined.ViewAgenda
@@ -81,6 +82,7 @@ import kotlinx.coroutines.withContext
 fun PresentationViewerScreen(
     doc: DocEntity,
     loadBytes: suspend (DocEntity) -> ByteArray,
+    onPrintPreview: (DocEntity) -> Unit,
     onShare: (DocEntity) -> Unit,
     onBack: () -> Unit
 ) {
@@ -150,6 +152,12 @@ fun PresentationViewerScreen(
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
+                    }
+                    IconButton(
+                        onClick = { onPrintPreview(doc) },
+                        modifier = Modifier.testTag("ppt_print_preview_button")
+                    ) {
+                        Icon(Icons.Outlined.Print, contentDescription = "Xem trước khi in")
                     }
                     IconButton(onClick = { onShare(doc) }) {
                         Icon(Icons.Outlined.Share, contentDescription = "Chia sẻ")

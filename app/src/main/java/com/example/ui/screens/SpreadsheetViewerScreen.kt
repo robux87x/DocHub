@@ -28,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.Close
@@ -71,6 +72,7 @@ import kotlinx.coroutines.withContext
 fun SpreadsheetViewerScreen(
     doc: DocEntity,
     loadBytes: suspend (DocEntity) -> ByteArray,
+    onPrintPreview: (DocEntity) -> Unit,
     onShare: (DocEntity) -> Unit,
     onBack: () -> Unit
 ) {
@@ -141,6 +143,12 @@ fun SpreadsheetViewerScreen(
                             if (showSearch) Icons.Rounded.Close else Icons.Outlined.Search,
                             contentDescription = "Tìm trong bảng"
                         )
+                    }
+                    IconButton(
+                        onClick = { onPrintPreview(doc) },
+                        modifier = Modifier.testTag("xls_print_preview_button")
+                    ) {
+                        Icon(Icons.Outlined.Print, contentDescription = "Xem trước khi in")
                     }
                     IconButton(onClick = { onShare(doc) }) {
                         Icon(Icons.Outlined.Share, contentDescription = "Chia sẻ")

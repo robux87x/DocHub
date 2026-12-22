@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
@@ -89,6 +90,7 @@ fun FilePreviewSheet(
     onDismiss: () -> Unit,
     onOpenFull: (DocEntity) -> Unit,
     onEditWord: (DocEntity) -> Unit,
+    onPrintPreview: (DocEntity) -> Unit,
     onShare: (DocEntity) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -468,6 +470,18 @@ fun FilePreviewSheet(
                         Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Chỉnh sửa")
+                    }
+                }
+                if (doc.category != FileCategory.AUD && doc.category != FileCategory.VID) {
+                    IconButton(
+                        onClick = { onDismiss(); onPrintPreview(doc) },
+                        modifier = Modifier.testTag("preview_print_button")
+                    ) {
+                        Icon(
+                            Icons.Outlined.Print,
+                            contentDescription = "Xem trước khi in",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
                 IconButton(

@@ -43,6 +43,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Forward10
@@ -110,6 +111,7 @@ import java.io.File
 @Composable
 fun ImageViewerScreen(
     doc: DocEntity,
+    onPrintPreview: (DocEntity) -> Unit,
     onShare: (DocEntity) -> Unit,
     onBack: () -> Unit
 ) {
@@ -160,6 +162,12 @@ fun ImageViewerScreen(
                     }
                     IconButton(onClick = { showInfo = true }) {
                         Icon(Icons.Outlined.Info, contentDescription = "Thông tin ảnh")
+                    }
+                    IconButton(
+                        onClick = { onPrintPreview(doc) },
+                        modifier = Modifier.testTag("img_print_preview_button")
+                    ) {
+                        Icon(Icons.Outlined.Print, contentDescription = "Xem trước khi in")
                     }
                     IconButton(onClick = { onShare(doc) }) {
                         Icon(Icons.Outlined.Share, contentDescription = "Chia sẻ")

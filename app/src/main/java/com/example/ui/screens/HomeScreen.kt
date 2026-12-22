@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarBorder
@@ -122,6 +123,7 @@ fun HomeScreen(
     onCreateDoc: (title: String, formatExt: String) -> Unit,
     onOpenDoc: (DocEntity) -> Unit,
     onEditWordDoc: (DocEntity) -> Unit,
+    onPrintPreview: (DocEntity) -> Unit,
     onToggleFavorite: (DocEntity) -> Unit,
     onRenameDoc: (DocEntity, String) -> Unit,
     onDeleteDoc: (DocEntity) -> Unit,
@@ -483,6 +485,7 @@ fun HomeScreen(
                                 doc = doc,
                                 onClick = { onOpenDoc(doc) },
                                 onPreview = { previewTarget = doc },
+                                onPrintPreview = { onPrintPreview(doc) },
                                 onToggleFavorite = { onToggleFavorite(doc) },
                                 onShare = { onShareDoc(doc) },
                                 onRename = { renameTarget = doc },
@@ -501,6 +504,7 @@ fun HomeScreen(
                                 doc = doc,
                                 onClick = { onOpenDoc(doc) },
                                 onPreview = { previewTarget = doc },
+                                onPrintPreview = { onPrintPreview(doc) },
                                 onToggleFavorite = { onToggleFavorite(doc) },
                                 onShare = { onShareDoc(doc) },
                                 onRename = { renameTarget = doc },
@@ -531,6 +535,7 @@ fun HomeScreen(
             onDismiss = { previewTarget = null },
             onOpenFull = { onOpenDoc(it) },
             onEditWord = { onEditWordDoc(it) },
+            onPrintPreview = { onPrintPreview(it) },
             onShare = onShareDoc
         )
     }
@@ -625,6 +630,7 @@ private fun DocListRow(
     doc: DocEntity,
     onClick: () -> Unit,
     onPreview: () -> Unit,
+    onPrintPreview: () -> Unit,
     onToggleFavorite: () -> Unit,
     onShare: () -> Unit,
     onRename: () -> Unit,
@@ -722,8 +728,10 @@ private fun DocListRow(
                 DocOverflowMenu(
                     expanded = menuExpanded,
                     isFavorite = doc.isFavorite,
+                    canPrint = doc.category != FileCategory.AUD && doc.category != FileCategory.VID,
                     onDismiss = { menuExpanded = false },
                     onPreview = onPreview,
+                    onPrintPreview = onPrintPreview,
                     onToggleFavorite = onToggleFavorite,
                     onShare = onShare,
                     onRename = onRename,
@@ -739,6 +747,7 @@ private fun DocGridCard(
     doc: DocEntity,
     onClick: () -> Unit,
     onPreview: () -> Unit,
+    onPrintPreview: () -> Unit,
     onToggleFavorite: () -> Unit,
     onShare: () -> Unit,
     onRename: () -> Unit,
@@ -781,8 +790,10 @@ private fun DocGridCard(
                         DocOverflowMenu(
                             expanded = menuExpanded,
                             isFavorite = doc.isFavorite,
+                            canPrint = doc.category != FileCategory.AUD && doc.category != FileCategory.VID,
                             onDismiss = { menuExpanded = false },
                             onPreview = onPreview,
+                            onPrintPreview = onPrintPreview,
                             onToggleFavorite = onToggleFavorite,
                             onShare = onShare,
                             onRename = onRename,
@@ -828,8 +839,10 @@ private fun DocGridCard(
 private fun DocOverflowMenu(
     expanded: Boolean,
     isFavorite: Boolean,
+    canPrint: Boolean,
     onDismiss: () -> Unit,
     onPreview: () -> Unit,
+    onPrintPreview: () -> Unit,
     onToggleFavorite: () -> Unit,
     onShare: () -> Unit,
     onRename: () -> Unit,
@@ -847,6 +860,19 @@ private fun DocOverflowMenu(
             },
             onClick = { onDismiss(); onPreview() }
         )
+        if (canPrint) {
+            DropdownMenuItem(
+                text = { Text("Xem trước khi in") },
+                leadingIcon = {
+                    Icon(
+                        Icons.Outlined.Print,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                },
+                onClick = { onDismiss(); onPrintPreview() }
+            )
+        }
         DropdownMenuItem(
             text = { Text(if (isFavorite) "Bỏ yêu thích" else "Đánh dấu yêu thích") },
             leadingIcon = {

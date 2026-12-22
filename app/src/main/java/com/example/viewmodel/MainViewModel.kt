@@ -24,6 +24,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
 
+data class PrintPreviewTarget(
+    val doc: DocEntity,
+    val overrideWordBlocks: List<DocBlock>? = null
+)
+
 data class HomeUiState(
     val allDocs: List<DocEntity> = emptyList(),
     val filteredDocs: List<DocEntity> = emptyList(),
@@ -66,6 +71,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _pendingCreateInEditor = MutableStateFlow(false)
     val pendingCreateInEditor: StateFlow<Boolean> = _pendingCreateInEditor.asStateFlow()
+
+    private val _printPreviewTarget = MutableStateFlow<PrintPreviewTarget?>(null)
+    val printPreviewTarget: StateFlow<PrintPreviewTarget?> = _printPreviewTarget.asStateFlow()
 
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
     val textScale: StateFlow<Float> = _textScale.asStateFlow()
@@ -190,6 +198,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun closeDocument() {
         _activeDoc.value = null
         _pendingCreateInEditor.value = false
+    }
+
+    fun openPrintPreview(doc: DocEntity, overrideWordBlocks: List<DocBlock>? = null) {
+        if (doc.category == FileCategory.AUD || doc.category == FileCategory.VID) {
+            showMessage("Tệp âm thanh/video không hỗ trợ in ra giấy")
+            return
+        }
+        _printPreviewTarget.value = PrintPreviewTarget(doc, overrideWordBlocks)
+    }
+
+    fun closePrintPreview() {
+        _printPreviewTarget.value = null
     }
 
     fun importAndOpen(uri: Uri) {

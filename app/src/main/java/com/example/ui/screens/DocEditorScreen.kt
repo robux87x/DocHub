@@ -40,6 +40,7 @@ import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FindReplace
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Visibility
@@ -122,6 +123,7 @@ fun DocEditorScreen(
     loadBytes: suspend (DocEntity) -> ByteArray,
     onSave: (DocEntity, List<DocBlock>, String) -> Unit,
     onExportToUri: (android.net.Uri, List<DocBlock>, String, Boolean) -> Unit,
+    onPrintPreview: (DocEntity, List<DocBlock>) -> Unit,
     onShare: (DocEntity) -> Unit,
     onBack: () -> Unit,
     onConsumeEditFlag: () -> Unit
@@ -344,6 +346,22 @@ fun DocEditorScreen(
                         )
                     }
 
+                    // Direct Print Preview button
+                    IconButton(
+                        onClick = {
+                            val liveBlocks = DocxEngine.blocksFromPlainEditorText(editorValue.text, defaultAlign)
+                            onPrintPreview(doc, liveBlocks)
+                        },
+                        enabled = !isLoading && errorMsg == null,
+                        modifier = Modifier.testTag("editor_print_preview_button")
+                    ) {
+                        Icon(
+                            Icons.Outlined.Print,
+                            contentDescription = "Xem trước khi in",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
                     Box {
                         IconButton(
                             onClick = { showMenu = true },
@@ -352,6 +370,15 @@ fun DocEditorScreen(
                             Icon(Icons.Rounded.MoreVert, contentDescription = "Thêm tùy chọn")
                         }
                         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Xem trước khi in...") },
+                                leadingIcon = { Icon(Icons.Outlined.Print, contentDescription = null) },
+                                onClick = {
+                                    showMenu = false
+                                    val liveBlocks = DocxEngine.blocksFromPlainEditorText(editorValue.text, defaultAlign)
+                                    onPrintPreview(doc, liveBlocks)
+                                }
+                            )
                             DropdownMenuItem(
                                 text = { Text("Lưu thành .DOCX (khuyên dùng)") },
                                 leadingIcon = { Icon(Icons.Outlined.Save, contentDescription = null) },

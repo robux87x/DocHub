@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.FitScreen
 import androidx.compose.material3.AlertDialog
@@ -88,6 +89,7 @@ import java.io.File
 fun PdfViewerScreen(
     doc: DocEntity,
     getSeekableFile: suspend (DocEntity) -> File,
+    onPrintPreview: (DocEntity) -> Unit,
     onShare: (DocEntity) -> Unit,
     onBack: () -> Unit
 ) {
@@ -197,6 +199,12 @@ fun PdfViewerScreen(
                             if (invertColors) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
                             contentDescription = "Chế độ đọc ban đêm"
                         )
+                    }
+                    IconButton(
+                        onClick = { onPrintPreview(doc) },
+                        modifier = Modifier.testTag("pdf_print_preview_button")
+                    ) {
+                        Icon(Icons.Outlined.Print, contentDescription = "Xem trước khi in")
                     }
                     IconButton(onClick = { onShare(doc) }) {
                         Icon(Icons.Outlined.Share, contentDescription = "Chia sẻ")

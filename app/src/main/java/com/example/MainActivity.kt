@@ -23,6 +23,7 @@ import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.ImageViewerScreen
 import com.example.ui.screens.PdfViewerScreen
 import com.example.ui.screens.PresentationViewerScreen
+import com.example.ui.screens.PrintPreviewScreen
 import com.example.ui.screens.SpreadsheetViewerScreen
 import com.example.ui.screens.VideoViewerScreen
 import com.example.ui.theme.DocHubTheme
@@ -41,6 +42,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val startInEditMode by viewModel.pendingCreateInEditor.collectAsStateWithLifecycle()
+            val printTarget by viewModel.printPreviewTarget.collectAsStateWithLifecycle()
             val systemDark = isSystemInDarkTheme()
             val isCurrentlyDark = when (uiState.themeMode) {
                 ThemeMode.SYSTEM -> systemDark
@@ -89,8 +91,20 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val activeDoc = uiState.activeDoc
-                if (activeDoc == null) {
-                    HomeScreen(
+                val currentPrint = printTarget
+
+                when {
+                    currentPrint != null -> PrintPreviewScreen(
+                        doc = currentPrint.doc,
+                        overrideWordBlocks = currentPrint.overrideWordBlocks,
+                        initialTextScale = uiState.textScale,
+                        isDarkTheme = isCurrentlyDark,
+                        loadBytes = viewModel::loadBytes,
+                        getSeekableFile = viewModel::getSeekableFile,
+                        onBack = viewModel::closePrintPreview
+                    )
+
+                    activeDoc == null -> HomeScreen(
                         uiState = uiState,
                         snackbarHostState = snackbarHostState,
                         onSelectCategory = viewModel::selectCategory,
@@ -119,6 +133,9 @@ class MainActivity : ComponentActivity() {
                         onEditWordDoc = { doc ->
                             viewModel.openDocument(doc, openInEditMode = true)
                         },
+                        onPrintPreview = { doc ->
+                            viewModel.openPrintPreview(doc)
+                        },
                         onToggleFavorite = viewModel::toggleFavorite,
                         onRenameDoc = viewModel::renameDocument,
                         onDeleteDoc = viewModel::deleteDocument,
@@ -126,8 +143,8 @@ class MainActivity : ComponentActivity() {
                         loadBytes = viewModel::loadBytes,
                         getSeekableFile = viewModel::getSeekableFile
                     )
-                } else {
-                    when (activeDoc.category) {
+
+                    else -> when (activeDoc.category) {
                         FileCategory.DOC -> DocEditorScreen(
                             doc = activeDoc,
                             startInEditMode = startInEditMode,
@@ -141,6 +158,9 @@ class MainActivity : ComponentActivity() {
                                 viewModel.saveWordDocument(doc, blocks, targetFormat)
                             },
                             onExportToUri = viewModel::exportWordToUri,
+                            onPrintPreview = { doc, liveBlocks ->
+                                viewModel.openPrintPreview(doc, liveBlocks)
+                            },
                             onShare = shareDoc,
                             onBack = viewModel::closeDocument,
                             onConsumeEditFlag = viewModel::consumeEditModeFlag
@@ -148,23 +168,27 @@ class MainActivity : ComponentActivity() {
                         FileCategory.PDF -> PdfViewerScreen(
                             doc = activeDoc,
                             getSeekableFile = viewModel::getSeekableFile,
+                            onPrintPreview = { viewModel.openPrintPreview(it) },
                             onShare = shareDoc,
                             onBack = viewModel::closeDocument
                         )
                         FileCategory.XLS -> SpreadsheetViewerScreen(
                             doc = activeDoc,
                             loadBytes = viewModel::loadBytes,
+                            onPrintPreview = { viewModel.openPrintPreview(it) },
                             onShare = shareDoc,
                             onBack = viewModel::closeDocument
                         )
                         FileCategory.PPT -> PresentationViewerScreen(
                             doc = activeDoc,
                             loadBytes = viewModel::loadBytes,
+                            onPrintPreview = { viewModel.openPrintPreview(it) },
                             onShare = shareDoc,
                             onBack = viewModel::closeDocument
                         )
                         FileCategory.IMG -> ImageViewerScreen(
                             doc = activeDoc,
+                            onPrintPreview = { viewModel.openPrintPreview(it) },
                             onShare = shareDoc,
                             onBack = viewModel::closeDocument
                         )
