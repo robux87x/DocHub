@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DocHub</string>
+    <string name="home_greeting_subtitle">Xem, chỉnh sửa &amp; tạo tài liệu dễ dàng</string>
+    <string name="action_open_file">Mở tệp</string>
+    <string name="action_create_doc">Tạo mới</string>
+    <string name="action_save">Lưu</string>
+    <string name="action_save_as">Lưu thành...</string>
+    <string name="action_share">Chia sẻ</string>
+    <string name="action_rename">Đổi tên</string>
+    <string name="action_delete">Xóa</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_confirm">Xác nhận</string>
+    <string name="action_close">Đóng</string>
+    <string name="action_back">Quay lại</string>
+    <string name="action_search">Tìm kiếm tài liệu...</string>
+    <string name="filter_all">Tất cả</string>
+    <string name="filter_doc">DOC / DOCX</string>
+    <string name="filter_pdf">PDF</string>
+    <string name="filter_xls">XLS</string>
+    <string name="filter_ppt">PPT</string>
+    <string name="filter_img">Ảnh</string>
+    <string name="filter_aud">Âm thanh</string>
+    <string name="filter_vid">Video</string>
+    <string name="empty_title">Chưa có tài liệu nào</string>
+    <string name="empty_subtitle">Mở tệp từ thiết bị hoặc tạo ngay văn bản DOC/DOCX mới.</string>
+    <string name="dialog_new_doc_title">Tạo văn bản mới</string>
+    <string name="dialog_file_name_label">Tên tệp (không cần đuôi)</string>
+    <string name="dialog_choose_format">Chọn định dạng</string>
+    <string name="msg_saved_success">Đã lưu tài liệu thành công</string>
+    <string name="msg_deleted">Đã xóa khỏi thư viện</string>
+    <string name="msg_error_open">Không thể mở tệp này</string>
+</resources>

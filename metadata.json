@@ -1,0 +1,6 @@
+{
+  "name": "DocHub",
+  "description": "Ứng dụng xem file DOC, DOCX, PDF, XLS, PPT, IMG, AUD, VID đơn giản, hỗ trợ tạo và chỉnh sửa văn bản DOC/DOCX.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

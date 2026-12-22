@@ -1,0 +1,175 @@
+name: Android Build (DocHub)
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ANDROID_PLATFORM: "platforms;android-37.0"
+  ANDROID_BUILD_TOOLS: "build-tools;37.0.0"
+  GRADLE_FALLBACK_VERSION: "9.3.1"
+
+jobs:
+  build-debug:
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK (no setup-android@v3)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          mkdir -p "$SDK_ROOT"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
+          # Find existing sdkmanager or install cmdline-tools directly
+          SDKMANAGER=""
+          for candidate in \
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK_ROOT/cmdline-tools/bin/sdkmanager" \
+            "$(command -v sdkmanager || true)"; do
+            if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+              SDKMANAGER="$candidate"
+              break
+            fi
+          done
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found; downloading latest Android command-line tools..."
+            TMP_ZIP="$RUNNER_TEMP/cmdline-tools.zip"
+            TMP_EXTRACT="$RUNNER_TEMP/cmdline-tools-extract"
+            rm -rf "$TMP_EXTRACT"
+            mkdir -p "$TMP_EXTRACT" "$SDK_ROOT/cmdline-tools"
+            curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip" -o "$TMP_ZIP"
+            unzip -q "$TMP_ZIP" -d "$TMP_EXTRACT"
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv "$TMP_EXTRACT/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+            rm -rf "$TMP_ZIP" "$TMP_EXTRACT"
+          fi
+
+          echo "Using sdkmanager: $SDKMANAGER"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+
+          # Accept SDK licenses non-interactively
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+
+          # Install exact platform and build-tools versions required by app/build.gradle.kts
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
+            "platform-tools" \
+            "$ANDROID_PLATFORM" \
+            "$ANDROID_BUILD_TOOLS"
+
+          # Verify installed SDK directories
+          echo "Installed platforms:"
+          ls -1 "$SDK_ROOT/platforms"
+          echo "Installed build-tools:"
+          ls -1 "$SDK_ROOT/build-tools"
+
+      - name: Check Gradle Wrapper availability
+        id: gradle_check
+        shell: bash
+        run: |
+          if [ -f "./gradlew" ] && [ -f "./gradle/wrapper/gradle-wrapper.jar" ]; then
+            chmod +x ./gradlew
+            echo "has_wrapper=true" >> "$GITHUB_OUTPUT"
+            echo "Gradle wrapper found."
+          else
+            echo "has_wrapper=false" >> "$GITHUB_OUTPUT"
+            echo "Gradle wrapper missing; will fall back to Gradle ${GRADLE_FALLBACK_VERSION}."
+          fi
+
+      - name: Set up Gradle cache
+        if: steps.gradle_check.outputs.has_wrapper == 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Gradle 9.3.1 (fallback when wrapper is missing)
+        if: steps.gradle_check.outputs.has_wrapper == 'false'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Ensure Gradle 9.3.1 fallback binary
+        id: gradle_cmd
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.gradle_check.outputs.has_wrapper }}" = "true" ] && ./gradlew --version > /dev/null 2>&1; then
+            echo "cmd=./gradlew" >> "$GITHUB_OUTPUT"
+            echo "Using repository Gradle wrapper:"
+            ./gradlew --version
+          elif command -v gradle > /dev/null 2>&1; then
+            echo "cmd=gradle" >> "$GITHUB_OUTPUT"
+            echo "Using Gradle from setup-gradle/PATH:"
+            gradle --version
+          else
+            echo "Downloading Gradle ${GRADLE_FALLBACK_VERSION} directly as fallback..."
+            ZIP_FILE="$RUNNER_TEMP/gradle-${GRADLE_FALLBACK_VERSION}-bin.zip"
+            INSTALL_DIR="$RUNNER_TEMP/gradle-${GRADLE_FALLBACK_VERSION}"
+            curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_FALLBACK_VERSION}-bin.zip" -o "$ZIP_FILE"
+            unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP"
+            rm -f "$ZIP_FILE"
+            echo "$INSTALL_DIR/bin" >> "$GITHUB_PATH"
+            echo "cmd=$INSTALL_DIR/bin/gradle" >> "$GITHUB_OUTPUT"
+            "$INSTALL_DIR/bin/gradle" --version
+          fi
+
+      - name: Restore debug.keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f "debug.keystore" ]; then
+            if [ -f "debug.keystore.base64" ]; then
+              echo "Decoding debug.keystore from debug.keystore.base64..."
+              tr -d ' \t\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
+            else
+              echo "Generating fallback debug.keystore matching debugConfig..."
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+      - name: Build Debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          ${{ steps.gradle_cmd.outputs.cmd }} :app:assembleDebug --stacktrace --no-daemon
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DocHub-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
